@@ -7,7 +7,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q AlarmApp.zip
+        with:
+          fetch-depth: 0
+      - name: Unzip newest upload
+        run: |
+          ZIP="$(git log -1 --name-only --pretty=format: -- '*.zip' | grep -m1 '\.zip$')"
+          echo "Using: $ZIP"
+          unzip -q "$ZIP"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
