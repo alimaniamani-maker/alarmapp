@@ -17,9 +17,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: gradle assembleDebug
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/release.p12"
+            echo "HAS_KEY=1" >> "$GITHUB_ENV"
+          fi
+      - name: Build
         working-directory: AlarmApp
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/release.p12
+          KEYSTORE_PASSWORD: 04c147600986a7b90ba7d904
+          KEY_ALIAS: alfa
+          KEY_PASSWORD: 04c147600986a7b90ba7d904
+        run: |
+          if [ "$HAS_KEY" = "1" ]; then
+            gradle assembleRelease
+          else
+            gradle assembleDebug
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: AlarmApp-apk
-          path: AlarmApp/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            AlarmApp/app/build/outputs/apk/release/*.apk
+            AlarmApp/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
